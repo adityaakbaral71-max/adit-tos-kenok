@@ -14,7 +14,7 @@
     th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid rgba(0,212,255,0.1); font-size: 14px; }
     th { background: rgba(0,212,255,0.1); color: var(--blue); font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 1px; }
     tr:hover { background: rgba(0,212,255,0.05); }
-    .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #10b981; color: #000; }
+    .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
     #login-box { text-align: center; margin-top: 100px; }
     input { padding: 12px; border-radius: 8px; border: 1px solid var(--blue); background: #000; color: #fff; margin-right: 10px; font-family: 'Rajdhani'; }
     button { padding: 12px 20px; border-radius: 8px; border: none; background: var(--blue); color: #000; font-weight: bold; cursor: pointer; font-family: 'Orbitron'; }
@@ -23,7 +23,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>PANEL ORDERAN BOS</h1>
+    <h1>PANEL ORDERAN </h1>
     
     <div id="login-box">
       <input type="password" id="pass" placeholder="Masukkan Password">
@@ -36,8 +36,8 @@
         <thead>
           <tr>
             <th>WAKTU</th>
-            <th>JUDUL (NAMA)</th>
-            <th>PESANAN</th>
+            <th>NAMA PEMBELI</th>
+            <th>AKSI</th>
             <th>STATUS</th>
           </tr>
         </thead>
@@ -46,15 +46,44 @@
     </div>
   </div>
 
+  <div id="chatBoxAdmin" style="position:fixed; top:0; right:-400px; width:350px; height:100vh; background:var(--panel); border-left:1px solid var(--blue); z-index:1000; display:flex; flex-direction:column; transition:right 0.3s ease; box-shadow:-5px 0 15px rgba(0,0,0,0.5);">
+    <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-family:'Orbitron'; color:var(--blue);" id="adminChatTitle">CHAT</div>
+        <div style="font-size:12px; color:var(--muted);" id="adminChatName">-</div>
+      </div>
+      <button onclick="closeAdminChat()" style="padding:5px 10px; background:transparent; border:1px solid var(--blue); color:var(--blue);">✖</button>
+    </div>
+    
+    <div style="padding:10px; border-bottom:1px solid rgba(0,212,255,0.2); display:flex; gap:5px;">
+      <button onclick="updateStatus('SUCCESS')" style="flex:1; background:#10b981; padding:8px; font-size:11px;">SUCCESS</button>
+      <button onclick="updateStatus('PENDING')" style="flex:1; background:#f59e0b; padding:8px; font-size:11px; color:#000;">PENDING</button>
+      <button onclick="updateStatus('CANCEL')" style="flex:1; background:#ef4444; padding:8px; font-size:11px;">BATAL</button>
+    </div>
+
+    <div id="adminChatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
+    
+    <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; flex-direction:column; gap:5px;">
+      <div style="display:flex; gap:5px;">
+        <input type="file" id="adminChatImage" accept="image/*" style="display:none;" onchange="handleAdminImage(this)">
+        <button onclick="document.getElementById('adminChatImage').click()" style="padding:8px; background:transparent; border:1px solid var(--blue); color:var(--blue);">📷</button>
+        <input id="adminChatInput" type="text" placeholder="Balas..." style="margin:0; padding:8px; flex:1; font-size:14px;">
+        <button onclick="sendAdminChat()" style="padding:8px 15px;">➤</button>
+      </div>
+      <div id="adminImagePreview" style="font-size:10px; color:var(--blue); display:none; text-align:center;">Gambar siap dikirim!</div>
+    </div>
+  </div>
+
   <script>
-        // ==========================================
-    // GANTI BAGIAN INI PAKE USERNAME GITHUB LU!
-    // ==========================================
     const GITHUB_USER = "adityaakbaral71-max"; 
     const GITHUB_REPO = "adit-tos-kenok";
-    
-    // Password panel admin lu
     const ADMIN_PASS = "1213adit"; 
+
+    let activeIssue = null;
+    let activeName = "";
+    let adminPendingImage = null;
+    let adminLastChatCount = 0;
+    let chatInterval = null;
 
     function login() {
       const input = document.getElementById("pass").value;
@@ -72,7 +101,7 @@
       tbody.innerHTML = "<tr><td colspan='4'>Memuat data dari GitHub...</td></tr>";
 
       try {
-        const res = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/issues?state=all&per_page=50`);
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/issues?state=open&per_page=50`);
         const data = await res.json();
 
         if (data.length === 0) {
@@ -82,85 +111,128 @@
 
         tbody.innerHTML = data.map(o => {
           const date = new Date(o.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
-          const rawBody = o.body ? o.body.replace(/\n/g, '<br>') : '';
-          const statusColor = o.state === 'open' ? '#f59e0b' : '#10b981';
+          let status = "PENDING";
+          let name = o.title;
+          const match = o.title.match(/\[(.*?)\] ORDER: (.*)/);
+          if (match) {
+            status = match[1];
+            name = match[2];
+          }
+
+          let statusColor = '#f59e0b';
+          if (status === 'SUCCESS') statusColor = '#10b981';
+          if (status === 'CANCEL') statusColor = '#ef4444';
 
           return `
             <tr>
               <td>${date}</td>
-              <td><strong><a href="${o.html_url}" target="_blank" style="color:var(--blue);">${o.title}</a></strong></td>
-              <td>${rawBody}</td>
-              <td><span class="status" style="background: ${statusColor};">${o.state.toUpperCase()}</span></td>
+              <td><strong>${name}</strong></td>
+              <td><button onclick="openAdminChat(${o.number}, '${name}')" style="padding:5px 10px; font-size:12px; background:var(--blue); color:#000;">BUKA CHAT</button></td>
+              <td><span class="status" style="background: ${statusColor}; color: ${status === 'PENDING' ? '#000' : '#fff'};">${status}</span></td>
             </tr>
           `;
         }).join("");
       } catch (err) {
-        tbody.innerHTML = "<tr><td colspan='4'>Gagal memuat data. Pastikan Repo lu Public dan Username bener.</td></tr>";
-        console.error(err);
+        tbody.innerHTML = "<tr><td colspan='4'>Gagal memuat data. Cek username/repo.</td></tr>";
       }
     }
-    let chatOpenAdmin = false;
-let lastChatCountAdmin = 0;
 
-function toggleChat() {
-  const box = document.getElementById("chatBox");
-  chatOpenAdmin = !chatOpenAdmin;
-  box.style.display = chatOpenAdmin ? "flex" : "none";
-  if (chatOpenAdmin) loadChatAdmin();
-}
-
-async function loadChatAdmin() {
-  try {
-    const res = await fetch('/api/chat');
-    const data = await res.json();
-    const box = document.getElementById("chatMessages");
-    
-    if (data.length > lastChatCountAdmin) {
-      box.innerHTML = "";
-      data.forEach(msg => {
-        box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
-      });
-      lastChatCountAdmin = data.length;
-      box.scrollTop = box.scrollHeight;
+    function openAdminChat(issueNum, name) {
+      activeIssue = issueNum;
+      activeName = name;
+      
+      document.getElementById("adminChatTitle").textContent = `CHAT #${issueNum}`;
+      document.getElementById("adminChatName").textContent = name;
+      document.getElementById("chatBoxAdmin").style.right = "0px";
+      
+      adminLastChatCount = 0;
+      loadAdminChat();
+      
+      if (chatInterval) clearInterval(chatInterval);
+      chatInterval = setInterval(loadAdminChat, 3000);
     }
-  } catch (e) { console.log("Chat loading..."); }
-}
 
-async function sendChatAdmin() {
-  const input = document.getElementById("chatInput");
-  const msg = input.value.trim();
-  if (!msg) return;
-  
-  input.value = "";
+    function closeAdminChat() {
+      document.getElementById("chatBoxAdmin").style.right = "-400px";
+      if (chatInterval) clearInterval(chatInterval);
+    }
 
-  await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sender: "ADMIN", message: msg })
-  });
-  
-  loadChatAdmin();
-}
+    function handleAdminImage(input) {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 1000000) { alert("Maksimal 1MB Bos!"); return; }
 
-// Auto refresh chat tiap 5 detik
-setInterval(() => { if (chatOpenAdmin) loadChatAdmin(); }, 5000);
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        adminPendingImage = e.target.result;
+        document.getElementById("adminImagePreview").style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function loadAdminChat() {
+      if (!activeIssue) return;
+      try {
+        const res = await fetch(`/api/chat?issue=${activeIssue}`);
+        const data = await res.json();
+        const box = document.getElementById("adminChatMessages");
+        
+        if (data.length !== adminLastChatCount) {
+          box.innerHTML = "";
+          data.forEach(msg => {
+            box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
+          });
+          adminLastChatCount = data.length;
+          box.scrollTop = box.scrollHeight;
+        }
+      } catch (e) { console.log("Loading chat..."); }
+    }
+
+    async function sendAdminChat() {
+      const input = document.getElementById("adminChatInput");
+      const msg = input.value.trim();
+      if ((!msg && !adminPendingImage) || !activeIssue) return;
+
+      await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          issue: activeIssue, 
+          sender: "ADMIN", 
+          message: msg,
+          image: adminPendingImage
+        })
+      });
+
+      input.value = "";
+      adminPendingImage = null;
+      document.getElementById("adminImagePreview").style.display = "none";
+      document.getElementById("adminChatImage").value = "";
+      loadAdminChat();
+    }
+
+    async function updateStatus(newStatus) {
+      if (!activeIssue) return;
+      
+      const btn = event.target;
+      const originalText = btn.textContent;
+      btn.textContent = "...";
+
+      try {
+        await fetch('/api/chat', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ issue: activeIssue, status: newStatus, name: activeName })
+        });
+        
+        alert(`Status berhasil diubah jadi ${newStatus}!`);
+        loadData(); 
+      } catch (e) {
+        alert("Gagal update status.");
+      }
+      
+      btn.textContent = originalText;
+    }
   </script>
-  <!-- TOMBOL & BOX CHAT ADMIN -->
-<div id="chatBtn" onclick="toggleChat()" style="position:fixed; bottom:20px; right:20px; background:var(--blue); color:#000; padding:15px 20px; border-radius:50px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; box-shadow:0 0 12px rgba(0,212,255,.6); z-index:999; display:flex; align-items:center; gap:10px;">
-  💬 CHAT ADMIN
-  <span style="width:10px; height:10px; border-radius:50%; background:#10b981; display:inline-block;" title="Lu Online"></span>
-</div>
-
-<div id="chatBox" style="position:fixed; bottom:80px; right:20px; width:300px; height:400px; background:var(--panel); border:1px solid var(--blue); border-radius:15px; z-index:998; display:none; flex-direction:column; box-shadow:0 0 12px rgba(0,212,255,.6);">
-  <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); font-family:'Orbitron'; color:var(--blue); display:flex; justify-content:space-between;">
-    <span>LIVE CHAT (ADMIN)</span>
-    <span onclick="toggleChat()" style="cursor:pointer;">✖</span>
-  </div>
-  <div id="chatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
-  <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; gap:5px;">
-    <input id="chatInput" type="text" placeholder="Balas pesan..." style="margin:0; padding:8px; flex:1; font-size:14px;">
-    <button onclick="sendChatAdmin()" style="padding:8px 15px;">➤</button>
-  </div>
-</div>
 </body>
 </html>
