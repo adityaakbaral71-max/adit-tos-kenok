@@ -141,7 +141,7 @@
 
     let currentIssueNumber = localStorage.getItem('my_issue');
     let chatOpen = false;
-    let pendingImageBase64 = null;
+    let pendingImageUrl = null; // Ubah ke URL bukan Base64
     let lastChatCount = 0;
 
     const products = [
@@ -250,17 +250,37 @@
       if (chatOpen) loadChat();
     }
 
-    function handleImage(input) {
+    // --- LOGIKA UPLOAD GAMBAR KE CATBOX (MAX 10MB) ---
+    async function handleImage(input) {
       const file = input.files[0];
       if (!file) return;
-      if (file.size > 1000000) { alert("Gambar kegedean Bos, maksimal 1MB."); return; }
+      if (file.size > 10000000) { // 10MB Limit
+        alert("Gambar kegedean Bos, maksimal 10MB.");
+        return;
+      }
 
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        pendingImageBase64 = e.target.result;
-        document.getElementById("imagePreview").style.display = "block";
-      };
-      reader.readAsDataURL(file);
+      const preview = document.getElementById("imagePreview");
+      preview.style.display = "block";
+      preview.textContent = "Mengunggah gambar... (±10 detik)";
+
+      try {
+        const formData = new FormData();
+        formData.append("reqtype", "fileupload");
+        formData.append("fileToUpload", file);
+
+        // Tembak langsung ke server Catbox
+        const res = await fetch("https://catbox.moe/user/api.php", {
+          method: "POST",
+          body: formData
+        });
+        
+        const url = await res.text();
+        pendingImageUrl = url;
+        preview.textContent = "Gambar siap dikirim!";
+      } catch (error) {
+        alert("Gagal upload gambar. Coba lagi.");
+        preview.style.display = "none";
+      }
     }
 
     async function loadChat() {
@@ -284,7 +304,7 @@
     async function sendChat() {
       const input = document.getElementById("chatInput");
       const msg = input.value.trim();
-      if (!msg && !pendingImageBase64) return;
+      if (!msg && !pendingImageUrl) return;
 
       const sender = localStorage.getItem('my_name') || prompt("Masukkan nama lu:", "Customer") || "Customer";
       localStorage.setItem('my_name', sender);
@@ -299,12 +319,12 @@
           issue: currentIssueNumber, 
           sender: sender, 
           message: msg,
-          image: pendingImageBase64
+          image: pendingImageUrl // Kirim URL-nya aja
         })
       });
 
       input.value = "";
-      pendingImageBase64 = null;
+      pendingImageUrl = null;
       document.getElementById("imagePreview").style.display = "none";
       document.getElementById("chatImage").value = "";
       btn.disabled = false;
