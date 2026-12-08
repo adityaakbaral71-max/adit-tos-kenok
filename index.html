@@ -10,17 +10,16 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { overflow-x: hidden; }
     body { font-family: 'Rajdhani', system-ui, sans-serif; background: radial-gradient(circle at 20% 0%, rgba(37,99,235,.25), transparent 40%), radial-gradient(circle at 80% 100%, rgba(0,212,255,.15), transparent 40%), var(--bg); color: var(--text); min-height: 100vh; }
-    #splash { position: fixed; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(37,99,235,.35), transparent 60%), #02060f; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999; transition: opacity .8s ease, visibility .8s ease; }
+    #splash { position: fixed; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(37,99,235,.35), transparent 60%), #02060f; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999; transition: opacity .5s ease, visibility .5s ease; }
     #splash.hide { opacity: 0; visibility: hidden; }
-    .splash-logo { font-family: 'Orbitron', system-ui, sans-serif; font-size: 34px; font-weight: 900; letter-spacing: 6px; color: var(--blue); text-shadow: var(--glow); text-align: center; opacity: 0; transform: scale(.7); animation: logoIn 1.4s ease forwards; }
-    .splash-sub { margin-top: 14px; font-size: 13px; letter-spacing: 4px; color: var(--muted); opacity: 0; animation: fadeUp 1s ease .8s forwards; }
-    .splash-loader { margin-top: 40px; width: 180px; height: 4px; background: rgba(0,212,255,.15); border-radius: 4px; overflow: hidden; opacity: 0; animation: fadeUp .8s ease 1.2s forwards; }
-    .splash-loader::after { content: ""; display: block; width: 40%; height: 100%; background: linear-gradient(90deg, var(--blue-2), var(--blue)); border-radius: 4px; animation: loadBar 1.6s ease infinite; }
-    .splash-credit { position: absolute; bottom: 24px; font-size: 11px; letter-spacing: 2px; color: var(--muted); opacity: 0; animation: fadeUp .8s ease 1.6s forwards; }
+    .splash-logo { font-family: 'Orbitron', system-ui, sans-serif; font-size: 34px; font-weight: 900; letter-spacing: 6px; color: var(--blue); text-shadow: var(--glow); text-align: center; opacity: 0; transform: scale(.7); animation: logoIn 1s ease forwards; }
+    .splash-sub { margin-top: 14px; font-size: 13px; letter-spacing: 4px; color: var(--muted); opacity: 0; animation: fadeUp .8s ease .5s forwards; }
+    .splash-loader { margin-top: 40px; width: 180px; height: 4px; background: rgba(0,212,255,.15); border-radius: 4px; overflow: hidden; opacity: 0; animation: fadeUp .8s ease .8s forwards; }
+    .splash-loader::after { content: ""; display: block; width: 40%; height: 100%; background: linear-gradient(90deg, var(--blue-2), var(--blue)); border-radius: 4px; animation: loadBar 1.2s ease infinite; }
     @keyframes logoIn { 0% { opacity: 0; transform: scale(.7); filter: blur(6px); } 60% { opacity: 1; transform: scale(1.05); filter: blur(0); } 100% { opacity: 1; transform: scale(1); } }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes loadBar { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
-    #app { opacity: 0; transition: opacity .6s ease; }
+    #app { opacity: 0; transition: opacity .5s ease; }
     #app.show { opacity: 1; }
     header { font-family: 'Orbitron', system-ui, sans-serif; text-align: center; padding: 28px 16px; border-bottom: 1px solid rgba(0,212,255,.25); box-shadow: 0 4px 24px rgba(0,212,255,.12); }
     header h1 { font-size: 28px; letter-spacing: 4px; color: var(--blue); text-shadow: var(--glow); }
@@ -65,7 +64,6 @@
     <div class="splash-logo">ADIT TOS KENOK</div>
     <div class="splash-sub">ANDROID VERSION</div>
     <div class="splash-loader"></div>
-    <div class="splash-credit">© ALL RIGHTS RESERVED</div>
   </div>
 
   <div id="app">
@@ -108,7 +106,29 @@
           <button class="btn-cancel" onclick="closeModal()">BATAL</button>
           <button class="btn-wa" onclick="sendOrder()">BUAT ORDERAN</button>
         </div>
-        <p class="note">Kamu akan diarahkan ke halaman konfirmasi GitHub.</p>
+        <p class="note">Kamu akan terhubung dengan Admin untuk konfirmasi.</p>
+      </div>
+    </div>
+
+    <div id="chatBtn" onclick="toggleChat()" style="display:none; position:fixed; bottom:20px; right:20px; background:var(--blue); color:#000; padding:15px 20px; border-radius:50px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; box-shadow:var(--glow); z-index:999; align-items:center; gap:10px;">
+      💬 CHAT ADMIN
+    </div>
+
+    <div id="chatBox" style="position:fixed; bottom:80px; right:20px; width:320px; height:450px; background:var(--panel); border:1px solid var(--blue); border-radius:15px; z-index:998; display:none; flex-direction:column; box-shadow:var(--glow);">
+      <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); font-family:'Orbitron'; color:var(--blue); display:flex; justify-content:space-between;">
+        <span>LIVE CHAT (PRIVATE)</span>
+        <span onclick="toggleChat()" style="cursor:pointer;">✖</span>
+      </div>
+      <div id="chatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
+      
+      <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; flex-direction:column; gap:5px;">
+        <div style="display:flex; gap:5px;">
+          <input type="file" id="chatImage" accept="image/*" style="display:none;" onchange="handleImage(this)">
+          <button onclick="document.getElementById('chatImage').click()" style="padding:8px; background:transparent; border:1px solid var(--blue); color:var(--blue);">📷</button>
+          <input id="chatInput" type="text" placeholder="Ketik pesan..." style="margin:0; padding:8px; flex:1; font-size:14px;">
+          <button onclick="sendChat()" style="padding:8px 15px;">➤</button>
+        </div>
+        <div id="imagePreview" style="font-size:10px; color:var(--blue); display:none;">Gambar siap dikirim!</div>
       </div>
     </div>
 
@@ -116,237 +136,183 @@
   </div>
 
   <script>
-     <!-- TOMBOL & BOX CHAT CUSTOMER -->
-<div id="chatBtn" onclick="toggleChat()" style="display:none; position:fixed; bottom:20px; right:20px; background:var(--blue); color:#000; padding:15px 20px; border-radius:50px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; box-shadow:var(--glow); z-index:999; align-items:center; gap:10px;">
-  💬 CHAT ADMIN
-</div>
+    const GITHUB_USER = "adityaakbaral71-max"; 
+    const GITHUB_REPO = "adit-tos-kenok";
 
-<div id="chatBox" style="position:fixed; bottom:80px; right:20px; width:320px; height:450px; background:var(--panel); border:1px solid var(--blue); border-radius:15px; z-index:998; display:none; flex-direction:column; box-shadow:var(--glow);">
-  <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); font-family:'Orbitron'; color:var(--blue); display:flex; justify-content:space-between;">
-    <span>LIVE CHAT (PRIVATE)</span>
-    <span onclick="toggleChat()" style="cursor:pointer;">✖</span>
-  </div>
-  <div id="chatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
-  
-  <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; flex-direction:column; gap:5px;">
-    <div style="display:flex; gap:5px;">
-      <input type="file" id="chatImage" accept="image/*" style="display:none;" onchange="handleImage(this)">
-      <button onclick="document.getElementById('chatImage').click()" style="padding:8px; background:transparent; border:1px solid var(--blue); color:var(--blue);">📷</button>
-      <input id="chatInput" type="text" placeholder="Ketik pesan..." style="margin:0; padding:8px; flex:1; font-size:14px;">
-      <button onclick="sendChat()" style="padding:8px 15px;">➤</button>
-    </div>
-    <div id="imagePreview" style="font-size:10px; color:var(--blue); display:none;">Gambar siap dikirim!</div>
-  </div>
-</div>
+    let currentIssueNumber = localStorage.getItem('my_issue');
+    let chatOpen = false;
+    let pendingImageBase64 = null;
+    let lastChatCount = 0;
 
-<script>
-  // KONFIGURASI
-  const GITHUB_USER = "adityaakbaral71-max"; 
-  const GITHUB_REPO = "adit-tos-kenok";
+    const products = [
+      { id: "APP001", name: "Komiku Premium", tag: "APP", desc: "Akses baca komik tanpa batas, tanpa iklan.", longDesc: "Komiku Premium — ANDROID VERSION\n\n• Akses semua komik premium\n• Tanpa iklan selamanya", price: 2000 },
+      { id: "GAM001", name: "Bully: Anniversary Edition", tag: "GAME", desc: "Game open-world sekolah. Full APK/OBB.", longDesc: "Bully: Anniversary Edition — ANDROID VERSION\n\n• Versi Anniversary\n• Full APK + OBB", price: 3000 },
+      { id: "APP002", name: "Spotify VIP", tag: "APP", desc: "Akun premium Spotify, 1 bulan.", longDesc: "Spotify VIP — ANDROID VERSION\n\n• Audio kualitas tinggi\n• Download lagu", price: 2000 },
+      { id: "APP003", name: "Bstation Premium", tag: "APP", desc: "Nonton anime tanpa iklan.", longDesc: "Bstation Premium — ANDROID VERSION\n\n• Tanpa iklan\n• Kualitas 1080p", price: 3000 },
+      { id: "GAM002", name: "PES 2013", tag: "GAME", desc: "Pro Evolution Soccer 2013.", longDesc: "PES 2013 — ANDROID VERSION\n\n• Full APK + Data", price: 4000 },
+      { id: "GAM003", name: "God of War 2", tag: "GAME", desc: "Kratos balas dendam.", longDesc: "God of War 2 — ANDROID VERSION\n\n• Full ISO", price: 4000 }
+    ];
 
-  // STATE
-  let currentIssueNumber = localStorage.getItem('my_issue');
-  let chatOpen = false;
-  let pendingImageBase64 = null;
-  let lastChatCount = 0;
+    const fmt = n => "Rp " + n.toLocaleString("id-ID");
+    let currentDetail = null;
+    let currentCheckout = null;
 
-  const products = [
-    { id: "APP001", name: "Komiku Premium", tag: "APP", desc: "Akses baca komik tanpa batas, tanpa iklan.", longDesc: "Komiku Premium — ANDROID VERSION\n\n• Akses semua komik premium\n• Tanpa iklan selamanya", price: 2000 },
-    { id: "GAM001", name: "Bully: Anniversary Edition", tag: "GAME", desc: "Game open-world sekolah. Full APK/OBB.", longDesc: "Bully: Anniversary Edition — ANDROID VERSION\n\n• Versi Anniversary\n• Full APK + OBB", price: 3000 },
-    { id: "APP002", name: "Spotify VIP", tag: "APP", desc: "Akun premium Spotify, 1 bulan.", longDesc: "Spotify VIP — ANDROID VERSION\n\n• Audio kualitas tinggi\n• Download lagu", price: 2000 },
-    { id: "APP003", name: "Bstation Premium", tag: "APP", desc: "Nonton anime tanpa iklan.", longDesc: "Bstation Premium — ANDROID VERSION\n\n• Tanpa iklan\n• Kualitas 1080p", price: 3000 },
-    { id: "GAM002", name: "PES 2013", tag: "GAME", desc: "Pro Evolution Soccer 2013.", longDesc: "PES 2013 — ANDROID VERSION\n\n• Full APK + Data", price: 4000 },
-    { id: "GAM003", name: "God of War 2", tag: "GAME", desc: "Kratos balas dendam.", longDesc: "God of War 2 — ANDROID VERSION\n\n• Full ISO", price: 4000 }
-  ];
+    document.addEventListener("DOMContentLoaded", () => {
+      setTimeout(() => {
+        document.getElementById("splash").classList.add("hide");
+        setTimeout(() => { document.getElementById("app").classList.add("show"); }, 200);
+      }, 800);
+      
+      if (currentIssueNumber) {
+        document.getElementById("chatBtn").style.display = "flex";
+      }
+    });
 
-  const fmt = n => "Rp " + n.toLocaleString("id-ID");
-  let currentDetail = null;
-  let currentCheckout = null;
+    document.getElementById("products").innerHTML = products.map(p => `
+      <div class="card" onclick="openDetail('${p.id}')">
+        <span class="tag">${p.tag}</span>
+        <span class="platform">ANDROID VERSION</span>
+        <h3>${p.name}</h3>
+        <p>${p.desc}</p>
+        <div class="price">${fmt(p.price)}</div>
+        <div class="view-btn">LIHAT DETAIL</div>
+      </div>
+    `).join("");
 
-  window.addEventListener("load", () => {
-    setTimeout(() => {
-      document.getElementById("splash").classList.add("hide");
-      setTimeout(() => { document.getElementById("app").classList.add("show"); }, 200);
-    }, 1500);
-    
-    // Kalo udah pernah order, munculin tombol chat
-    if (currentIssueNumber) {
-      document.getElementById("chatBtn").style.display = "flex";
+    function openDetail(id) {
+      const p = products.find(x => x.id === id);
+      currentDetail = p;
+      document.getElementById("dt-name").textContent = p.name;
+      document.getElementById("dt-platform").textContent = p.tag + " • ANDROID VERSION";
+      document.getElementById("dt-desc").textContent = p.longDesc;
+      document.getElementById("dt-price").textContent = fmt(p.price);
+      document.getElementById("detailOverlay").classList.add("show");
     }
-  });
+    function closeDetail() { document.getElementById("detailOverlay").classList.remove("show"); }
+    function goCheckout() { closeDetail(); openCheckout(currentDetail.id); }
 
-  // Render Produk
-  document.getElementById("products").innerHTML = products.map(p => `
-    <div class="card" onclick="openDetail('${p.id}')">
-      <span class="tag">${p.tag}</span>
-      <span class="platform">ANDROID VERSION</span>
-      <h3>${p.name}</h3>
-      <p>${p.desc}</p>
-      <div class="price">${fmt(p.price)}</div>
-      <div class="view-btn">LIHAT DETAIL</div>
-    </div>
-  `).join("");
+    function openCheckout(id) {
+      const p = products.find(x => x.id === id);
+      currentCheckout = p;
+      document.getElementById("co-product").textContent = p.name + " — " + fmt(p.price) + " (ANDROID VERSION)";
+      document.getElementById("want").value = p.name + " x1";
+      document.getElementById("error").style.display = "none";
+      document.getElementById("overlay").classList.add("show");
+    }
+    function closeModal() { document.getElementById("overlay").classList.remove("show"); }
 
-  function openDetail(id) {
-    const p = products.find(x => x.id === id);
-    currentDetail = p;
-    document.getElementById("dt-name").textContent = p.name;
-    document.getElementById("dt-platform").textContent = p.tag + " • ANDROID VERSION";
-    document.getElementById("dt-desc").textContent = p.longDesc;
-    document.getElementById("dt-price").textContent = fmt(p.price);
-    document.getElementById("detailOverlay").classList.add("show");
-  }
-  function closeDetail() { document.getElementById("detailOverlay").classList.remove("show"); }
-  function goCheckout() { closeDetail(); openCheckout(currentDetail.id); }
+    async function sendOrder() {
+      const name = document.getElementById("name").value.trim();
+      const want = document.getElementById("want").value.trim();
 
-  function openCheckout(id) {
-    const p = products.find(x => x.id === id);
-    currentCheckout = p;
-    document.getElementById("co-product").textContent = p.name + " — " + fmt(p.price) + " (ANDROID VERSION)";
-    document.getElementById("want").value = p.name + " x1";
-    document.getElementById("error").style.display = "none";
-    document.getElementById("overlay").classList.add("show");
-  }
-  function closeModal() { document.getElementById("overlay").classList.remove("show"); }
+      if (!want) {
+        document.getElementById("error").style.display = "block";
+        return;
+      }
 
-  // PROSES ORDER KE API VERCEL (BUKAN KE GITHUB LAGI)
-  async function sendOrder() {
-    const name = document.getElementById("name").value.trim();
-    const want = document.getElementById("want").value.trim();
+      const btn = document.querySelector('.btn-wa');
+      btn.disabled = true;
+      btn.textContent = "MEMPROSES...";
 
-    if (!want) {
-      document.getElementById("error").style.display = "block";
-      return;
+      try {
+        const res = await fetch('/api/chat?action=order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            name: name || "Anonim", 
+            product: want, 
+            price: fmt(currentCheckout.price) 
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.issue_number) {
+          localStorage.setItem('my_issue', data.issue_number);
+          currentIssueNumber = data.issue_number;
+          
+          document.getElementById("chatBtn").style.display = "flex";
+          closeModal();
+          alert("Orderan berhasil dibuat! Silakan lanjut chat dengan admin lewat tombol pojok kanan bawah.");
+        }
+      } catch (err) {
+        alert("Gagal buat order. Coba lagi.");
+      }
+      
+      btn.disabled = false;
+      btn.textContent = "BUAT ORDERAN";
     }
 
-    const btn = document.querySelector('.btn-wa');
-    btn.disabled = true;
-    btn.textContent = "MEMPROSES...";
+    function toggleChat() {
+      const box = document.getElementById("chatBox");
+      chatOpen = !chatOpen;
+      box.style.display = chatOpen ? "flex" : "none";
+      if (chatOpen) loadChat();
+    }
 
-    try {
-      const res = await fetch('/api/chat?action=order', {
+    function handleImage(input) {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 1000000) { alert("Gambar kegedean Bos, maksimal 1MB."); return; }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        pendingImageBase64 = e.target.result;
+        document.getElementById("imagePreview").style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function loadChat() {
+      if (!currentIssueNumber) return;
+      try {
+        const res = await fetch(`/api/chat?issue=${currentIssueNumber}`);
+        const data = await res.json();
+        const box = document.getElementById("chatMessages");
+        
+        if (data.length !== lastChatCount) {
+          box.innerHTML = "";
+          data.forEach(msg => {
+            box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
+          });
+          lastChatCount = data.length;
+          box.scrollTop = box.scrollHeight;
+        }
+      } catch (e) { console.log("Loading chat..."); }
+    }
+
+    async function sendChat() {
+      const input = document.getElementById("chatInput");
+      const msg = input.value.trim();
+      if (!msg && !pendingImageBase64) return;
+
+      const sender = localStorage.getItem('my_name') || prompt("Masukkan nama lu:", "Customer") || "Customer";
+      localStorage.setItem('my_name', sender);
+
+      const btn = document.querySelector('#chatBox button:last-child');
+      btn.disabled = true;
+
+      await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          name: name || "Anonim", 
-          product: want, 
-          price: fmt(currentCheckout.price) 
+          issue: currentIssueNumber, 
+          sender: sender, 
+          message: msg,
+          image: pendingImageBase64
         })
       });
-      
-      const data = await res.json();
-      
-      if (data.issue_number) {
-        // Simpan nomor issue di HP customer
-        localStorage.setItem('my_issue', data.issue_number);
-        currentIssueNumber = data.issue_number;
-        
-        document.getElementById("chatBtn").style.display = "flex";
-        closeModal();
-        alert("Orderan berhasil dibuat! Silakan lanjut chat dengan admin lewat tombol pojok kanan bawah.");
-      }
-    } catch (err) {
-      alert("Gagal buat order. Coba lagi.");
-    }
-    
-    btn.disabled = false;
-    btn.textContent = "BUAT ORDERAN";
-  }
 
-  // --- LOGIKA CHAT CUSTOMER ---
-  function toggleChat() {
-    const box = document.getElementById("chatBox");
-    chatOpen = !chatOpen;
-    box.style.display = chatOpen ? "flex" : "none";
-    if (chatOpen) loadChat();
-  }
-
-  function handleImage(input) {
-    const file = input.files[0];
-    if (!file) return;
-    
-    if (file.size > 1000000) { // Limit 1MB biar GitHub gak error
-      alert("Gambar kegedean Bos, maksimal 1MB.");
-      return;
+      input.value = "";
+      pendingImageBase64 = null;
+      document.getElementById("imagePreview").style.display = "none";
+      document.getElementById("chatImage").value = "";
+      btn.disabled = false;
+      
+      loadChat();
     }
 
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      pendingImageBase64 = e.target.result;
-      document.getElementById("imagePreview").style.display = "block";
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function loadChat() {
-    if (!currentIssueNumber) return;
-    try {
-      const res = await fetch(`/api/chat?issue=${currentIssueNumber}`);
-      const data = await res.json();
-      const box = document.getElementById("chatMessages");
-      
-      if (data.length !== lastChatCount) {
-        box.innerHTML = "";
-        data.forEach(msg => {
-          box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
-        });
-        lastChatCount = data.length;
-        box.scrollTop = box.scrollHeight;
-      }
-    } catch (e) { console.log("Loading chat..."); }
-  }
-
-  async function sendChat() {
-    const input = document.getElementById("chatInput");
-    const msg = input.value.trim();
-    if (!msg && !pendingImageBase64) return;
-
-    const sender = localStorage.getItem('my_name') || prompt("Masukkan nama lu:", "Customer") || "Customer";
-    localStorage.setItem('my_name', sender);
-
-    const btn = document.querySelector('#chatBox button');
-    btn.disabled = true;
-
-    await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        issue: currentIssueNumber, 
-        sender: sender, 
-        message: msg,
-        image: pendingImageBase64
-      })
-    });
-
-    input.value = "";
-    pendingImageBase64 = null;
-    document.getElementById("imagePreview").style.display = "none";
-    document.getElementById("chatImage").value = "";
-    btn.disabled = false;
-    
-    loadChat();
-  }
-
-  setInterval(() => { if (chatOpen) loadChat(); }, 4000);
-</script>
+    setInterval(() => { if (chatOpen) loadChat(); }, 4000);
   </script>
-  <!-- TOMBOL & BOX CHAT -->
-<div id="chatBtn" onclick="toggleChat()" style="position:fixed; bottom:20px; right:20px; background:var(--blue); color:#000; padding:15px 20px; border-radius:50px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; box-shadow:var(--glow); z-index:999; display:flex; align-items:center; gap:10px;">
-  💬 CHAT
-  <span id="onlineStatus" style="width:10px; height:10px; border-radius:50%; background:gray; display:inline-block;"></span>
-</div>
-
-<div id="chatBox" style="position:fixed; bottom:80px; right:20px; width:300px; height:400px; background:var(--panel); border:1px solid var(--blue); border-radius:15px; z-index:998; display:none; flex-direction:column; box-shadow:var(--glow);">
-  <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); font-family:'Orbitron'; color:var(--blue); display:flex; justify-content:space-between;">
-    <span>LIVE CHAT</span>
-    <span onclick="toggleChat()" style="cursor:pointer;">✖</span>
-  </div>
-  <div id="chatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
-  <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; gap:5px;">
-    <input id="chatInput" type="text" placeholder="Ketik pesan..." style="margin:0; padding:8px; flex:1; font-size:14px;">
-    <button onclick="sendChat()" style="padding:8px 15px;">➤</button>
-  </div>
-</div>
-  
 </body>
-  </html>
+</html>
