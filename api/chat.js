@@ -1,12 +1,8 @@
 export default async function handler(req, res) {
-  // Ganti ini pake username & repo lu
   const GITHUB_USER = "adityaakbaral71-max";
   const GITHUB_REPO = "adit-tos-kenok";
-  const TOKEN = process.env.GITHUB_TOKEN; 
-
-  // Endpoint ini nembak ke Issue nomor 1 di repo lu
-  const ISSUE_NUMBER = 1; 
-  const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/issues/${ISSUE_NUMBER}/comments`;
+  const TOKEN = process.env.GITHUB_TOKEN;
+  const baseUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/issues`;
 
   const headers = {
     "Authorization": `Bearer ${TOKEN}`,
@@ -14,10 +10,31 @@ export default async function handler(req, res) {
     "Content-Type": "application/json"
   };
 
-  // GET = Ambil pesan chat
-  if (req.method === 'GET') {
+  // --- 1. BUAT ORDERAN BARU (POST /api/chat?action=order) ---
+  if (req.method === 'POST' && req.query.action === 'order') {
     try {
-      const response = await fetch(url, { headers });
+      const { name, product, price } = req.body;
+      const body = `**[ORDER BARU]**\nNama: ${name}\nProduk: ${product}\nHarga: ${price}\n\n---\n*(Silakan chat di sini untuk konfirmasi)*`;
+      
+      const response = await fetch(baseUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ title: `[PENDING] ORDER: ${name}`, body })
+      });
+      const data = await response.json();
+      return res.status(200).json({ issue_number: data.number });
+    } catch (err) {
+      return res.status(500).json({ error: "Gagal buat order" });
+    }
+  }
+
+  // --- 2. AMBIL CHAT (GET /api/chat?issue=123) ---
+  if (req.method === 'GET') {
+    const issue = req.query.issue;
+    if (!issue) return res.status(400).json({ error: "Issue number required" });
+    
+    try {
+      const response = await fetch(`${baseUrl}/${issue}/comments`, { headers });
       const data = await response.json();
       return res.status(200).json(data);
     } catch (err) {
@@ -25,13 +42,18 @@ export default async function handler(req, res) {
     }
   }
 
-  // POST = Kirim pesan chat
+  // --- 3. KIRIM CHAT / GAMBAR (POST /api/chat) ---
   if (req.method === 'POST') {
     try {
-      const { sender, message } = req.body;
-      const body = `**[${sender}]**: ${message}`;
+      const { issue, sender, message, image } = req.body;
+      let body = `**[${sender}]**: ${message || ""}`;
       
-      const response = await fetch(url, {
+      // Kalo ada gambar, format jadi Markdown Image
+      if (image) {
+        body += `\n\n![Gambar](${image})`;
+      }
+
+      const response = await fetch(`${baseUrl}/${issue}/comments`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ body })
@@ -41,6 +63,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true });
     } catch (err) {
       return res.status(500).json({ error: "Gagal kirim chat" });
+    }
+  }
+
+  // --- 4. GANTI STATUS ORDER (PATCH /api/chat) ---
+  if (req.method === 'PATCH') {
+    try {
+      const { issue, status, name } = req.body;
+      const response = await fetch(`${baseUrl}/${issue}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ title: `[${status}] ORDER: ${name}` })
+      });
+      return res.status(200).json({ success: true });
+    } catch (err) {
+      return res.status(500).json({ error: "Gagal update status" });
     }
   }
 
