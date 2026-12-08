@@ -19,6 +19,10 @@
     input { padding: 12px; border-radius: 8px; border: 1px solid var(--blue); background: #000; color: #fff; margin-right: 10px; font-family: 'Rajdhani'; }
     button { padding: 12px 20px; border-radius: 8px; border: none; background: var(--blue); color: #000; font-weight: bold; cursor: pointer; font-family: 'Orbitron'; }
     #main-panel { display: none; }
+    
+    /* Style buat bubble chat admin & customer */
+    .chat-bubble { background: rgba(0,212,255,0.1); padding: 10px; border-radius: 8px; word-wrap: break-word; margin-bottom: 5px; }
+    .chat-img { max-width: 100%; border-radius: 8px; margin-top: 5px; display: block; }
   </style>
 </head>
 <body>
@@ -46,6 +50,7 @@
     </div>
   </div>
 
+  <!-- PANEL CHAT ADMIN -->
   <div id="chatBoxAdmin" style="position:fixed; top:0; right:-400px; width:350px; height:100vh; background:var(--panel); border-left:1px solid var(--blue); z-index:1000; display:flex; flex-direction:column; transition:right 0.3s ease; box-shadow:-5px 0 15px rgba(0,0,0,0.5);">
     <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); display:flex; justify-content:space-between; align-items:center;">
       <div>
@@ -55,20 +60,23 @@
       <button onclick="closeAdminChat()" style="padding:5px 10px; background:transparent; border:1px solid var(--blue); color:var(--blue);">✖</button>
     </div>
     
+    <!-- TOMBOL STATUS -->
     <div style="padding:10px; border-bottom:1px solid rgba(0,212,255,0.2); display:flex; gap:5px;">
       <button onclick="updateStatus('SUCCESS')" style="flex:1; background:#10b981; padding:8px; font-size:11px;">SUCCESS</button>
       <button onclick="updateStatus('PENDING')" style="flex:1; background:#f59e0b; padding:8px; font-size:11px; color:#000;">PENDING</button>
       <button onclick="updateStatus('CANCEL')" style="flex:1; background:#ef4444; padding:8px; font-size:11px;">BATAL</button>
     </div>
 
+    <!-- AREA PESAN -->
     <div id="adminChatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
     
+    <!-- INPUT CHAT -->
     <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; flex-direction:column; gap:5px;">
       <div style="display:flex; gap:5px;">
         <input type="file" id="adminChatImage" accept="image/*" style="display:none;" onchange="handleAdminImage(this)">
         <button onclick="document.getElementById('adminChatImage').click()" style="padding:8px; background:transparent; border:1px solid var(--blue); color:var(--blue);">📷</button>
-        <input id="adminChatInput" type="text" placeholder="Balas..." style="margin:0; padding:8px; flex:1; font-size:14px;">
-        <button onclick="sendAdminChat()" style="padding:8px 15px;">➤</button>
+        <input id="adminChatInput" type="text" placeholder="Balas pesan..." style="margin:0; padding:8px; flex:1; font-size:14px;" onkeypress="if(event.key === 'Enter') sendAdminChat()">
+        <button id="adminSendBtn" onclick="sendAdminChat()" style="padding:8px 15px;">➤</button>
       </div>
       <div id="adminImagePreview" style="font-size:10px; color:var(--blue); display:none; text-align:center;">Gambar siap dikirim!</div>
     </div>
@@ -133,7 +141,7 @@
           `;
         }).join("");
       } catch (err) {
-        tbody.innerHTML = "<tr><td colspan='4'>Gagal memuat data. Cek username/repo.</td></tr>";
+        tbody.innerHTML = "<tr><td colspan='4'>Gagal memuat data. Cek Username/Repo atau Rate Limit GitHub.</td></tr>";
       }
     }
 
@@ -157,18 +165,14 @@
       if (chatInterval) clearInterval(chatInterval);
     }
 
-    // --- LOGIKA UPLOAD GAMBAR ADMIN KE CATBOX (MAX 10MB) ---
     async function handleAdminImage(input) {
       const file = input.files[0];
       if (!file) return;
-      if (file.size > 10000000) {
-        alert("Maksimal 10MB Bos!"); 
-        return;
-      }
+      if (file.size > 10000000) { alert("Maksimal 10MB Bos!"); return; }
 
       const preview = document.getElementById("adminImagePreview");
       preview.style.display = "block";
-      preview.textContent = "Mengunggah gambar...";
+      preview.textContent = "Mengunggah gambar... (±5 detik)";
 
       try {
         const formData = new FormData();
@@ -196,10 +200,16 @@
         const data = await res.json();
         const box = document.getElementById("adminChatMessages");
         
+        // Cek kalo ada pesan baru
         if (data.length !== adminLastChatCount) {
           box.innerHTML = "";
           data.forEach(msg => {
-            box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
+            // Ganti format markdown gambar jadi tag <img>
+            let formattedBody = msg.body.replace(/!\[Gambar\]\((.*?)\)/g, '<img src="$1" class="chat-img">');
+            // Ganti enter jadi <br>
+            formattedBody = formattedBody.replace(/\n/g, '<br>');
+
+            box.innerHTML += `<div class="chat-bubble">${formattedBody}</div>`;
           });
           adminLastChatCount = data.length;
           box.scrollTop = box.scrollHeight;
@@ -212,26 +222,36 @@
       const msg = input.value.trim();
       if ((!msg && !adminPendingImageUrl) || !activeIssue) return;
 
-      const btn = document.querySelector('#chatBoxAdmin button:last-child');
+      const btn = document.getElementById("adminSendBtn");
       btn.disabled = true;
+      btn.textContent = "...";
 
-      await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          issue: activeIssue, 
-          sender: "ADMIN", 
-          message: msg,
-          image: adminPendingImageUrl
-        })
-      });
+      try {
+        await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            issue: activeIssue, 
+            sender: "ADMIN", 
+            message: msg,
+            image: adminPendingImageUrl
+          })
+        });
 
-      input.value = "";
-      adminPendingImageUrl = null;
-      document.getElementById("adminImagePreview").style.display = "none";
-      document.getElementById("adminChatImage").value = "";
+        // Bersihin input setelah kirim
+        input.value = "";
+        adminPendingImageUrl = null;
+        document.getElementById("adminImagePreview").style.display = "none";
+        document.getElementById("adminChatImage").value = "";
+        
+        // Refresh chat biar pesan langsung muncul
+        loadAdminChat();
+      } catch (error) {
+        alert("Gagal kirim pesan, cek koneksi.");
+      }
+
       btn.disabled = false;
-      loadAdminChat();
+      btn.textContent = "➤";
     }
 
     async function updateStatus(newStatus) {
