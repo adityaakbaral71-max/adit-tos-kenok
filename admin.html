@@ -23,7 +23,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>PANEL ORDERAN </h1>
+    <h1>PANEL ORDERAN BOS</h1>
     
     <div id="login-box">
       <input type="password" id="pass" placeholder="Masukkan Password">
@@ -77,11 +77,11 @@
   <script>
     const GITHUB_USER = "adityaakbaral71-max"; 
     const GITHUB_REPO = "adit-tos-kenok";
-    const ADMIN_PASS = "1213adit"; 
+    const ADMIN_PASS = "1213addit"; 
 
     let activeIssue = null;
     let activeName = "";
-    let adminPendingImage = null;
+    let adminPendingImageUrl = null;
     let adminLastChatCount = 0;
     let chatInterval = null;
 
@@ -157,17 +157,36 @@
       if (chatInterval) clearInterval(chatInterval);
     }
 
-    function handleAdminImage(input) {
+    // --- LOGIKA UPLOAD GAMBAR ADMIN KE CATBOX (MAX 10MB) ---
+    async function handleAdminImage(input) {
       const file = input.files[0];
       if (!file) return;
-      if (file.size > 1000000) { alert("Maksimal 1MB Bos!"); return; }
+      if (file.size > 10000000) {
+        alert("Maksimal 10MB Bos!"); 
+        return;
+      }
 
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        adminPendingImage = e.target.result;
-        document.getElementById("adminImagePreview").style.display = "block";
-      };
-      reader.readAsDataURL(file);
+      const preview = document.getElementById("adminImagePreview");
+      preview.style.display = "block";
+      preview.textContent = "Mengunggah gambar...";
+
+      try {
+        const formData = new FormData();
+        formData.append("reqtype", "fileupload");
+        formData.append("fileToUpload", file);
+
+        const res = await fetch("https://catbox.moe/user/api.php", {
+          method: "POST",
+          body: formData
+        });
+        
+        const url = await res.text();
+        adminPendingImageUrl = url;
+        preview.textContent = "Gambar siap dikirim!";
+      } catch (error) {
+        alert("Gagal upload gambar.");
+        preview.style.display = "none";
+      }
     }
 
     async function loadAdminChat() {
@@ -191,7 +210,10 @@
     async function sendAdminChat() {
       const input = document.getElementById("adminChatInput");
       const msg = input.value.trim();
-      if ((!msg && !adminPendingImage) || !activeIssue) return;
+      if ((!msg && !adminPendingImageUrl) || !activeIssue) return;
+
+      const btn = document.querySelector('#chatBoxAdmin button:last-child');
+      btn.disabled = true;
 
       await fetch('/api/chat', {
         method: 'POST',
@@ -200,14 +222,15 @@
           issue: activeIssue, 
           sender: "ADMIN", 
           message: msg,
-          image: adminPendingImage
+          image: adminPendingImageUrl
         })
       });
 
       input.value = "";
-      adminPendingImage = null;
+      adminPendingImageUrl = null;
       document.getElementById("adminImagePreview").style.display = "none";
       document.getElementById("adminChatImage").value = "";
+      btn.disabled = false;
       loadAdminChat();
     }
 
