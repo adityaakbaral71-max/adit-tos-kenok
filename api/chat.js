@@ -1,7 +1,8 @@
 export default async function handler(req, res) {
+  // Konfigurasi Bos
   const GITHUB_USER = "adityaakbaral71-max";
   const GITHUB_REPO = "adit-tos-kenok";
-  const TOKEN = process.env.GITHUB_TOKEN;
+  const TOKEN = process.env.GITHUB_TOKEN; 
   const baseUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/issues`;
 
   const headers = {
@@ -10,7 +11,7 @@ export default async function handler(req, res) {
     "Content-Type": "application/json"
   };
 
-  // --- 1. BUAT ORDERAN BARU (POST /api/chat?action=order) ---
+  // 1. BUAT ORDERAN BARU
   if (req.method === 'POST' && req.query.action === 'order') {
     try {
       const { name, product, price } = req.body;
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
     }
   }
 
-  // --- 2. AMBIL CHAT (GET /api/chat?issue=123) ---
+  // 2. AMBIL CHAT
   if (req.method === 'GET') {
     const issue = req.query.issue;
     if (!issue) return res.status(400).json({ error: "Issue number required" });
@@ -42,13 +43,12 @@ export default async function handler(req, res) {
     }
   }
 
-  // --- 3. KIRIM CHAT / GAMBAR (POST /api/chat) ---
+  // 3. KIRIM CHAT / GAMBAR
   if (req.method === 'POST') {
     try {
       const { issue, sender, message, image } = req.body;
       let body = `**[${sender}]**: ${message || ""}`;
       
-      // Kalo ada gambar, format jadi Markdown Image
       if (image) {
         body += `\n\n![Gambar](${image})`;
       }
@@ -66,7 +66,7 @@ export default async function handler(req, res) {
     }
   }
 
-  // --- 4. GANTI STATUS ORDER (PATCH /api/chat) ---
+  // 4. GANTI STATUS ORDER
   if (req.method === 'PATCH') {
     try {
       const { issue, status, name } = req.body;
