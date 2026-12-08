@@ -116,148 +116,219 @@
   </div>
 
   <script>
-    // ==========================================
-    // GANTI BAGIAN INI PAKE USERNAME GITHUB LU!
-    // ==========================================
-    const GITHUB_USER = "adityaakbaral71-max"; 
-    const GITHUB_REPO = "adit-tos-kenok";
+     <!-- TOMBOL & BOX CHAT CUSTOMER -->
+<div id="chatBtn" onclick="toggleChat()" style="display:none; position:fixed; bottom:20px; right:20px; background:var(--blue); color:#000; padding:15px 20px; border-radius:50px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; box-shadow:var(--glow); z-index:999; align-items:center; gap:10px;">
+  💬 CHAT ADMIN
+</div>
 
-    const products = [
-      { id: "APP001", name: "Komiku Premium", tag: "APP", desc: "Akses baca komik tanpa batas, tanpa iklan.", longDesc: "Komiku Premium — ANDROID VERSION\n\nBaca semua judul komik favorit kamu tanpa batas, tanpa iklan, kualitas gambar HD.\n\n• Akses semua komik premium\n• Tanpa iklan selamanya\n• Update chapter lebih awal\n• Download offline buat dibaca di mana aja", price: 2000 },
-      { id: "GAM001", name: "Bully: Anniversary Edition", tag: "GAME", desc: "Game open-world sekolah. Full APK/OBB, siap main di Android.", longDesc: "Bully: Anniversary Edition — ANDROID VERSION\n\nMasuk ke dunia Bullworth Academy sebagai Jimmy Hopkins.\n\n• Versi Anniversary — grafik upgraded\n• Kontrol dioptimalkan buat touchscreen\n• Full APK + OBB, tinggal install dan main", price: 3000 },
-      { id: "APP002", name: "Spotify VIP", tag: "APP", desc: "Akun premium Spotify, 1 bulan.", longDesc: "Spotify VIP — ANDROID VERSION\n\nDengerin musik tanpa batas, tanpa iklan, tanpa batasan skip.\n\n• Audio kualitas tinggi (Very High)\n• Download lagu buat offline\n• Skip lagu sepuasnya", price: 2000 },
-      { id: "APP003", name: "Bstation Premium", tag: "APP", desc: "Nonton anime tanpa iklan, kualitas 1080p.", longDesc: "Bstation Premium — ANDROID VERSION\n\nNonton anime favorit kamu tanpa gangguan, kualitas maksimal.\n\n• Tanpa iklan di semua video\n• Streaming kualitas 1080p\n• Download anime buat offline", price: 3000 },
-      { id: "GAM002", name: "PES 2013", tag: "GAME", desc: "Pro Evolution Soccer 2013. Full patch, komentar lengkap.", longDesc: "PES 2013 — ANDROID VERSION\n\nPro Evolution Soccer 2013, game sepak bola legendaris.\n\n• Full APK + Data\n• Patch terbaru: transfer update\n• Komentar lengkap, atmosfer stadion realistis", price: 4000 },
-      { id: "GAM003", name: "God of War 2", tag: "GAME", desc: "Kratos balas dendam ke Dewa Olympus.", longDesc: "God of War 2 — ANDROID VERSION\n\nLanjutkan perjalanan Kratos balas dendam ke Dewa Olympus.\n\n• Full ISO, siap dipake di emulator\n• Combat brutal khas Kratos\n• Grafis PS2, jalan lancar di HP mid-range", price: 4000 }
-    ];
+<div id="chatBox" style="position:fixed; bottom:80px; right:20px; width:320px; height:450px; background:var(--panel); border:1px solid var(--blue); border-radius:15px; z-index:998; display:none; flex-direction:column; box-shadow:var(--glow);">
+  <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); font-family:'Orbitron'; color:var(--blue); display:flex; justify-content:space-between;">
+    <span>LIVE CHAT (PRIVATE)</span>
+    <span onclick="toggleChat()" style="cursor:pointer;">✖</span>
+  </div>
+  <div id="chatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
+  
+  <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; flex-direction:column; gap:5px;">
+    <div style="display:flex; gap:5px;">
+      <input type="file" id="chatImage" accept="image/*" style="display:none;" onchange="handleImage(this)">
+      <button onclick="document.getElementById('chatImage').click()" style="padding:8px; background:transparent; border:1px solid var(--blue); color:var(--blue);">📷</button>
+      <input id="chatInput" type="text" placeholder="Ketik pesan..." style="margin:0; padding:8px; flex:1; font-size:14px;">
+      <button onclick="sendChat()" style="padding:8px 15px;">➤</button>
+    </div>
+    <div id="imagePreview" style="font-size:10px; color:var(--blue); display:none;">Gambar siap dikirim!</div>
+  </div>
+</div>
 
-    const fmt = n => "Rp " + n.toLocaleString("id-ID");
-    let currentDetail = null;
-    let currentCheckout = null;
+<script>
+  // KONFIGURASI
+  const GITHUB_USER = "adityaakbaral71-max"; 
+  const GITHUB_REPO = "adit-tos-kenok";
 
-    window.addEventListener("load", () => {
-      setTimeout(() => {
-        document.getElementById("splash").classList.add("hide");
-        setTimeout(() => { document.getElementById("app").classList.add("show"); }, 200);
-      }, 2600);
+  // STATE
+  let currentIssueNumber = localStorage.getItem('my_issue');
+  let chatOpen = false;
+  let pendingImageBase64 = null;
+  let lastChatCount = 0;
+
+  const products = [
+    { id: "APP001", name: "Komiku Premium", tag: "APP", desc: "Akses baca komik tanpa batas, tanpa iklan.", longDesc: "Komiku Premium — ANDROID VERSION\n\n• Akses semua komik premium\n• Tanpa iklan selamanya", price: 2000 },
+    { id: "GAM001", name: "Bully: Anniversary Edition", tag: "GAME", desc: "Game open-world sekolah. Full APK/OBB.", longDesc: "Bully: Anniversary Edition — ANDROID VERSION\n\n• Versi Anniversary\n• Full APK + OBB", price: 3000 },
+    { id: "APP002", name: "Spotify VIP", tag: "APP", desc: "Akun premium Spotify, 1 bulan.", longDesc: "Spotify VIP — ANDROID VERSION\n\n• Audio kualitas tinggi\n• Download lagu", price: 2000 },
+    { id: "APP003", name: "Bstation Premium", tag: "APP", desc: "Nonton anime tanpa iklan.", longDesc: "Bstation Premium — ANDROID VERSION\n\n• Tanpa iklan\n• Kualitas 1080p", price: 3000 },
+    { id: "GAM002", name: "PES 2013", tag: "GAME", desc: "Pro Evolution Soccer 2013.", longDesc: "PES 2013 — ANDROID VERSION\n\n• Full APK + Data", price: 4000 },
+    { id: "GAM003", name: "God of War 2", tag: "GAME", desc: "Kratos balas dendam.", longDesc: "God of War 2 — ANDROID VERSION\n\n• Full ISO", price: 4000 }
+  ];
+
+  const fmt = n => "Rp " + n.toLocaleString("id-ID");
+  let currentDetail = null;
+  let currentCheckout = null;
+
+  window.addEventListener("load", () => {
+    setTimeout(() => {
+      document.getElementById("splash").classList.add("hide");
+      setTimeout(() => { document.getElementById("app").classList.add("show"); }, 200);
+    }, 1500);
+    
+    // Kalo udah pernah order, munculin tombol chat
+    if (currentIssueNumber) {
+      document.getElementById("chatBtn").style.display = "flex";
+    }
+  });
+
+  // Render Produk
+  document.getElementById("products").innerHTML = products.map(p => `
+    <div class="card" onclick="openDetail('${p.id}')">
+      <span class="tag">${p.tag}</span>
+      <span class="platform">ANDROID VERSION</span>
+      <h3>${p.name}</h3>
+      <p>${p.desc}</p>
+      <div class="price">${fmt(p.price)}</div>
+      <div class="view-btn">LIHAT DETAIL</div>
+    </div>
+  `).join("");
+
+  function openDetail(id) {
+    const p = products.find(x => x.id === id);
+    currentDetail = p;
+    document.getElementById("dt-name").textContent = p.name;
+    document.getElementById("dt-platform").textContent = p.tag + " • ANDROID VERSION";
+    document.getElementById("dt-desc").textContent = p.longDesc;
+    document.getElementById("dt-price").textContent = fmt(p.price);
+    document.getElementById("detailOverlay").classList.add("show");
+  }
+  function closeDetail() { document.getElementById("detailOverlay").classList.remove("show"); }
+  function goCheckout() { closeDetail(); openCheckout(currentDetail.id); }
+
+  function openCheckout(id) {
+    const p = products.find(x => x.id === id);
+    currentCheckout = p;
+    document.getElementById("co-product").textContent = p.name + " — " + fmt(p.price) + " (ANDROID VERSION)";
+    document.getElementById("want").value = p.name + " x1";
+    document.getElementById("error").style.display = "none";
+    document.getElementById("overlay").classList.add("show");
+  }
+  function closeModal() { document.getElementById("overlay").classList.remove("show"); }
+
+  // PROSES ORDER KE API VERCEL (BUKAN KE GITHUB LAGI)
+  async function sendOrder() {
+    const name = document.getElementById("name").value.trim();
+    const want = document.getElementById("want").value.trim();
+
+    if (!want) {
+      document.getElementById("error").style.display = "block";
+      return;
+    }
+
+    const btn = document.querySelector('.btn-wa');
+    btn.disabled = true;
+    btn.textContent = "MEMPROSES...";
+
+    try {
+      const res = await fetch('/api/chat?action=order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          name: name || "Anonim", 
+          product: want, 
+          price: fmt(currentCheckout.price) 
+        })
+      });
+      
+      const data = await res.json();
+      
+      if (data.issue_number) {
+        // Simpan nomor issue di HP customer
+        localStorage.setItem('my_issue', data.issue_number);
+        currentIssueNumber = data.issue_number;
+        
+        document.getElementById("chatBtn").style.display = "flex";
+        closeModal();
+        alert("Orderan berhasil dibuat! Silakan lanjut chat dengan admin lewat tombol pojok kanan bawah.");
+      }
+    } catch (err) {
+      alert("Gagal buat order. Coba lagi.");
+    }
+    
+    btn.disabled = false;
+    btn.textContent = "BUAT ORDERAN";
+  }
+
+  // --- LOGIKA CHAT CUSTOMER ---
+  function toggleChat() {
+    const box = document.getElementById("chatBox");
+    chatOpen = !chatOpen;
+    box.style.display = chatOpen ? "flex" : "none";
+    if (chatOpen) loadChat();
+  }
+
+  function handleImage(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    if (file.size > 1000000) { // Limit 1MB biar GitHub gak error
+      alert("Gambar kegedean Bos, maksimal 1MB.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      pendingImageBase64 = e.target.result;
+      document.getElementById("imagePreview").style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function loadChat() {
+    if (!currentIssueNumber) return;
+    try {
+      const res = await fetch(`/api/chat?issue=${currentIssueNumber}`);
+      const data = await res.json();
+      const box = document.getElementById("chatMessages");
+      
+      if (data.length !== lastChatCount) {
+        box.innerHTML = "";
+        data.forEach(msg => {
+          box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
+        });
+        lastChatCount = data.length;
+        box.scrollTop = box.scrollHeight;
+      }
+    } catch (e) { console.log("Loading chat..."); }
+  }
+
+  async function sendChat() {
+    const input = document.getElementById("chatInput");
+    const msg = input.value.trim();
+    if (!msg && !pendingImageBase64) return;
+
+    const sender = localStorage.getItem('my_name') || prompt("Masukkan nama lu:", "Customer") || "Customer";
+    localStorage.setItem('my_name', sender);
+
+    const btn = document.querySelector('#chatBox button');
+    btn.disabled = true;
+
+    await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        issue: currentIssueNumber, 
+        sender: sender, 
+        message: msg,
+        image: pendingImageBase64
+      })
     });
 
-    document.getElementById("products").innerHTML = products.map(p => `
-      <div class="card" onclick="openDetail('${p.id}')">
-        <span class="tag">${p.tag}</span>
-        <span class="platform">ANDROID VERSION</span>
-        <h3>${p.name}</h3>
-        <p>${p.desc}</p>
-        <div class="price">${fmt(p.price)}</div>
-        <div class="view-btn">LIHAT DETAIL</div>
-      </div>
-    `).join("");
-
-    function openDetail(id) {
-      const p = products.find(x => x.id === id);
-      currentDetail = p;
-      document.getElementById("dt-name").textContent = p.name;
-      document.getElementById("dt-platform").textContent = p.tag + " • ANDROID VERSION";
-      document.getElementById("dt-desc").textContent = p.longDesc;
-      document.getElementById("dt-price").textContent = fmt(p.price);
-      document.getElementById("detailOverlay").classList.add("show");
-    }
-    function closeDetail() { document.getElementById("detailOverlay").classList.remove("show"); }
-    function goCheckout() { closeDetail(); openCheckout(currentDetail.id); }
-
-    function openCheckout(id) {
-      const p = products.find(x => x.id === id);
-      currentCheckout = p;
-      document.getElementById("co-product").textContent = p.name + " — " + fmt(p.price) + " (ANDROID VERSION)";
-      document.getElementById("want").value = p.name + " x1";
-      document.getElementById("error").style.display = "none";
-      document.getElementById("overlay").classList.add("show");
-    }
-    function closeModal() { document.getElementById("overlay").classList.remove("show"); }
-
-    function sendOrder() {
-      const name = document.getElementById("name").value.trim();
-      const want = document.getElementById("want").value.trim();
-
-      if (!want) {
-        document.getElementById("error").style.display = "block";
-        return;
-      }
-
-      const title = encodeURIComponent(`ORDER: ${name || "Anonim"}`);
-      const body = encodeURIComponent(`Halo Bos Adit, saya mau order:\n\nNama: ${name || "Anonim"}\nPesanan: ${want}\nHarga: ${fmt(currentCheckout.price)}\n\nMohon info pembayaran. Terima kasih!`);
-      
-      const githubUrl = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/issues/new?title=${title}&body=${body}`;
-      
-      window.open(githubUrl, "_blank");
-      closeModal();
-    }
-
-    document.getElementById("detailOverlay").addEventListener("click", e => { if (e.target.id === "detailOverlay") closeDetail(); });
-    document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeModal(); });
-    // --- SISTEM CHAT & ONLINE ---
-let chatOpen = false;
-let lastChatCount = 0;
-
-// Simulasi ngecek status online (Kalo admin buka web, status nyala)
-function checkOnline() {
-  // Logika simple: Anggap online kalo jam kerja (misal 08:00 - 22:00)
-  const hour = new Date().getHours();
-  const dot = document.getElementById("onlineStatus");
-  if (hour >= 8 && hour <= 22) {
-    dot.style.background = "#10b981"; // Hijau
-    dot.title = "Admin Online";
-  } else {
-    dot.style.background = "gray"; // Abu-abu
-    dot.title = "Admin Offline";
-  }
-}
-setInterval(checkOnline, 60000);
-checkOnline();
-
-function toggleChat() {
-  const box = document.getElementById("chatBox");
-  chatOpen = !chatOpen;
-  box.style.display = chatOpen ? "flex" : "none";
-  if (chatOpen) loadChat();
-}
-
-async function loadChat() {
-  try {
-    const res = await fetch('/api/chat');
-    const data = await res.json();
-    const box = document.getElementById("chatMessages");
+    input.value = "";
+    pendingImageBase64 = null;
+    document.getElementById("imagePreview").style.display = "none";
+    document.getElementById("chatImage").value = "";
+    btn.disabled = false;
     
-    if (data.length > lastChatCount) {
-      box.innerHTML = "";
-      data.forEach(msg => {
-        box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
-      });
-      lastChatCount = data.length;
-      box.scrollTop = box.scrollHeight;
-    }
-  } catch (e) { console.log("Chat loading..."); }
-}
+    loadChat();
+  }
 
-async function sendChat() {
-  const input = document.getElementById("chatInput");
-  const msg = input.value.trim();
-  if (!msg) return;
-  
-  input.value = "";
-  const sender = prompt("Masukkan nama lu:", "Customer") || "Customer";
-
-  await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sender: sender, message: msg })
-  });
-  
-  loadChat();
-}
-
-// Auto refresh chat tiap 5 detik kalau box kebuka
-setInterval(() => { if (chatOpen) loadChat(); }, 5000);
+  setInterval(() => { if (chatOpen) loadChat(); }, 4000);
+</script>
   </script>
   <!-- TOMBOL & BOX CHAT -->
 <div id="chatBtn" onclick="toggleChat()" style="position:fixed; bottom:20px; right:20px; background:var(--blue); color:#000; padding:15px 20px; border-radius:50px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; box-shadow:var(--glow); z-index:999; display:flex; align-items:center; gap:10px;">
