@@ -54,7 +54,7 @@
     const GITHUB_REPO = "adit-tos-kenok";
     
     // Password panel admin lu
-    const ADMIN_PASS = "1213addit"; 
+    const ADMIN_PASS = "1213adit"; 
 
     function login() {
       const input = document.getElementById("pass").value;
@@ -99,6 +99,68 @@
         console.error(err);
       }
     }
+    let chatOpenAdmin = false;
+let lastChatCountAdmin = 0;
+
+function toggleChat() {
+  const box = document.getElementById("chatBox");
+  chatOpenAdmin = !chatOpenAdmin;
+  box.style.display = chatOpenAdmin ? "flex" : "none";
+  if (chatOpenAdmin) loadChatAdmin();
+}
+
+async function loadChatAdmin() {
+  try {
+    const res = await fetch('/api/chat');
+    const data = await res.json();
+    const box = document.getElementById("chatMessages");
+    
+    if (data.length > lastChatCountAdmin) {
+      box.innerHTML = "";
+      data.forEach(msg => {
+        box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
+      });
+      lastChatCountAdmin = data.length;
+      box.scrollTop = box.scrollHeight;
+    }
+  } catch (e) { console.log("Chat loading..."); }
+}
+
+async function sendChatAdmin() {
+  const input = document.getElementById("chatInput");
+  const msg = input.value.trim();
+  if (!msg) return;
+  
+  input.value = "";
+
+  await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sender: "ADMIN", message: msg })
+  });
+  
+  loadChatAdmin();
+}
+
+// Auto refresh chat tiap 5 detik
+setInterval(() => { if (chatOpenAdmin) loadChatAdmin(); }, 5000);
   </script>
+  <!-- TOMBOL & BOX CHAT ADMIN -->
+<div id="chatBtn" onclick="toggleChat()" style="position:fixed; bottom:20px; right:20px; background:var(--blue); color:#000; padding:15px 20px; border-radius:50px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; box-shadow:0 0 12px rgba(0,212,255,.6); z-index:999; display:flex; align-items:center; gap:10px;">
+  💬 CHAT ADMIN
+  <span style="width:10px; height:10px; border-radius:50%; background:#10b981; display:inline-block;" title="Lu Online"></span>
+</div>
+
+<div id="chatBox" style="position:fixed; bottom:80px; right:20px; width:300px; height:400px; background:var(--panel); border:1px solid var(--blue); border-radius:15px; z-index:998; display:none; flex-direction:column; box-shadow:0 0 12px rgba(0,212,255,.6);">
+  <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); font-family:'Orbitron'; color:var(--blue); display:flex; justify-content:space-between;">
+    <span>LIVE CHAT (ADMIN)</span>
+    <span onclick="toggleChat()" style="cursor:pointer;">✖</span>
+  </div>
+  <div id="chatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
+  <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; gap:5px;">
+    <input id="chatInput" type="text" placeholder="Balas pesan..." style="margin:0; padding:8px; flex:1; font-size:14px;">
+    <button onclick="sendChatAdmin()" style="padding:8px 15px;">➤</button>
+  </div>
+</div>
 </body>
 </html>
