@@ -195,6 +195,87 @@
 
     document.getElementById("detailOverlay").addEventListener("click", e => { if (e.target.id === "detailOverlay") closeDetail(); });
     document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeModal(); });
+    // --- SISTEM CHAT & ONLINE ---
+let chatOpen = false;
+let lastChatCount = 0;
+
+// Simulasi ngecek status online (Kalo admin buka web, status nyala)
+function checkOnline() {
+  // Logika simple: Anggap online kalo jam kerja (misal 08:00 - 22:00)
+  const hour = new Date().getHours();
+  const dot = document.getElementById("onlineStatus");
+  if (hour >= 8 && hour <= 22) {
+    dot.style.background = "#10b981"; // Hijau
+    dot.title = "Admin Online";
+  } else {
+    dot.style.background = "gray"; // Abu-abu
+    dot.title = "Admin Offline";
+  }
+}
+setInterval(checkOnline, 60000);
+checkOnline();
+
+function toggleChat() {
+  const box = document.getElementById("chatBox");
+  chatOpen = !chatOpen;
+  box.style.display = chatOpen ? "flex" : "none";
+  if (chatOpen) loadChat();
+}
+
+async function loadChat() {
+  try {
+    const res = await fetch('/api/chat');
+    const data = await res.json();
+    const box = document.getElementById("chatMessages");
+    
+    if (data.length > lastChatCount) {
+      box.innerHTML = "";
+      data.forEach(msg => {
+        box.innerHTML += `<div style="background:rgba(0,212,255,0.1); padding:8px; border-radius:8px; word-wrap:break-word;">${msg.body}</div>`;
+      });
+      lastChatCount = data.length;
+      box.scrollTop = box.scrollHeight;
+    }
+  } catch (e) { console.log("Chat loading..."); }
+}
+
+async function sendChat() {
+  const input = document.getElementById("chatInput");
+  const msg = input.value.trim();
+  if (!msg) return;
+  
+  input.value = "";
+  const sender = prompt("Masukkan nama lu:", "Customer") || "Customer";
+
+  await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sender: sender, message: msg })
+  });
+  
+  loadChat();
+}
+
+// Auto refresh chat tiap 5 detik kalau box kebuka
+setInterval(() => { if (chatOpen) loadChat(); }, 5000);
   </script>
+  <!-- TOMBOL & BOX CHAT -->
+<div id="chatBtn" onclick="toggleChat()" style="position:fixed; bottom:20px; right:20px; background:var(--blue); color:#000; padding:15px 20px; border-radius:50px; font-family:'Orbitron'; font-weight:bold; cursor:pointer; box-shadow:var(--glow); z-index:999; display:flex; align-items:center; gap:10px;">
+  💬 CHAT
+  <span id="onlineStatus" style="width:10px; height:10px; border-radius:50%; background:gray; display:inline-block;"></span>
+</div>
+
+<div id="chatBox" style="position:fixed; bottom:80px; right:20px; width:300px; height:400px; background:var(--panel); border:1px solid var(--blue); border-radius:15px; z-index:998; display:none; flex-direction:column; box-shadow:var(--glow);">
+  <div style="padding:15px; border-bottom:1px solid rgba(0,212,255,0.2); font-family:'Orbitron'; color:var(--blue); display:flex; justify-content:space-between;">
+    <span>LIVE CHAT</span>
+    <span onclick="toggleChat()" style="cursor:pointer;">✖</span>
+  </div>
+  <div id="chatMessages" style="flex:1; padding:15px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:14px;"></div>
+  <div style="padding:10px; border-top:1px solid rgba(0,212,255,0.2); display:flex; gap:5px;">
+    <input id="chatInput" type="text" placeholder="Ketik pesan..." style="margin:0; padding:8px; flex:1; font-size:14px;">
+    <button onclick="sendChat()" style="padding:8px 15px;">➤</button>
+  </div>
+</div>
+  
 </body>
   </html>
